@@ -1,0 +1,157 @@
+const T = "toolbox:/work#";
+const WEB = "docker run -d --name kubernetes-course-web \\\n  --network kubernetes-course kubernetes-course-toolbox \\\n  sh -c 'mkdir -p /srv &&\n    echo \"<h1>Hello from kubernetes-course-web</h1>\" > /srv/index.html &&\n    exec busybox httpd -f -p 80 -h /srv'";
+
+export default {
+  id: "06-ip-ports", number: 6, title: "IP addresses, ports and localhost", track: "Foundations",
+  summary: "Find your container's IP address, learn what localhost means, start a tiny web server, and see that a program is reached by an address and a port together, then clean up.",
+  kind: "exercise",
+  learn: [
+    "An IP address is a computer's address on a network",
+    "localhost and 127.0.0.1 always mean \"this same computer\"",
+    "A port is a numbered door where a program listens",
+    "Listening, connecting and \"connection refused\"",
+    "The port numbers you will see again and again",
+  ],
+  intro: [
+    { p: "Programs in Kubernetes are always talking to each other over a network: your browser to a website, the website to its database, kubectl to the cluster. Every one of those conversations needs two things: which computer (the address) and which program on that computer (the port)." },
+    { p: "In this lesson you start a tiny web server in its own container and talk to it from the toolbox. The server runs from the course's own toolbox image, so nothing new is downloaded, and its name starts with `kubernetes-course`, so the cleanup rule covers it." },
+    { p: "Start the toolbox. The cluster does not need to be running for this lesson." },
+  ],
+  diagram: { nodes: [
+    { id: "toolbox", label: "toolbox 172.26.0.2", kind: "service", x: 0, y: 0 },
+    { id: "web", label: "kubernetes-course-web", kind: "server", x: 320, y: 0 },
+    { id: "p80", label: "port 80: httpd", kind: "service", x: 640, y: 0 },
+    { id: "p8080", label: "port 8080: nobody", kind: "service", x: 640, y: 320 },
+  ] },
+  steps: [
+    {
+      title: "Your address",
+      caption: "Every computer on a network has an IP address. The common kind, IPv4, is four numbers separated by dots. The toolbox's address is shown by ip -brief addr.",
+      show: ["toolbox"], highlight: ["toolbox"],
+      facts: [{ label: "Address", value: "172.26.0.2" }, { label: "Port", value: "none yet" }],
+      detail: [
+        { code: "ip -brief addr", lang: "bash", where: "toolbox" },
+        { p: "An **IP address** works like a street address for computers: it says where to deliver a message. Each of the four numbers is between 0 and 255. The `/16` after it describes the size of the neighbourhood, which lesson 8 explains." },
+        { p: "There are two lines. `eth0` is the toolbox's network card on the `kubernetes-course` network. `lo` is the **loopback**: a pretend network card that only connects the computer to itself. `::1` is the same loopback in **IPv6**, a newer, longer address format you can ignore for now." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} ip -brief addr`,
+        "lo               UNKNOWN        [[127.0.0.1/8]] ::1/128",
+        "eth0@if5343      UP             [[172.26.0.2/16]]",
+      ] },
+    },
+    {
+      title: "localhost",
+      caption: "localhost is a name for 127.0.0.1, which always means \"this computer\". Asking localhost for a web page fails here, because no web server runs inside the toolbox.",
+      show: ["toolbox"], highlight: ["toolbox"],
+      facts: [{ label: "Address", value: "127.0.0.1" }, { label: "Port", value: 80 }],
+      detail: [
+        { code: "curl http://localhost", lang: "bash", where: "toolbox" },
+        { p: "`curl` is a program that sends a web request and prints the answer: a browser without the window. You will use it constantly in this course." },
+        { p: "**localhost** means \"this same computer\", whichever computer you are on. Inside the toolbox, localhost is the toolbox. That is why lesson 0 needed a special address for the cluster: from inside a container, localhost never means your laptop." },
+        { p: "`Couldn't connect to server` means curl could not open a connection, so no web request was ever sent. Here the reason is that no program listens on port 80 inside the toolbox. When the other side actively says no like this, people call it **connection refused**." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} curl http://localhost`,
+        "curl: (7) Failed to connect to localhost port 80 after 0 ms: [[Couldn't connect to server]]",
+      ] },
+    },
+    {
+      title: "Start a server",
+      caption: "Start a second container named kubernetes-course-web on the course network. Inside it, busybox httpd serves one small web page on port 80.",
+      show: ["toolbox", "web", "p80"], highlight: ["web"],
+      flow: { from: "toolbox", to: "web", label: "docker run -d", tone: "request" },
+      facts: [{ label: "Address", value: "172.26.0.6" }, { label: "Port", value: 80 }],
+      detail: [
+        { code: WEB, lang: "bash", where: "toolbox" },
+        { p: "Read it piece by piece. `-d` runs the container in the background. `--name` gives it a name. `--network kubernetes-course` puts it on the course's private network, next to the toolbox. `kubernetes-course-toolbox` is the image to start it from. `sh -c '...'` is the command to run inside: make a folder, write a page into it, and start `busybox httpd`, a tiny web server, on port 80, serving that folder." },
+        { p: "Docker prints a long ID and returns. The backslash `\\` at the end of a line means \"the command continues on the next line\". You can type it all on one line instead." },
+      ],
+    },
+    {
+      title: "Ports",
+      caption: "A port is a numbered door into a computer where a program can listen. Only the program listening on a door receives what arrives there. ss -tln lists the doors that are open.",
+      show: ["web", "p80", "p8080"], highlight: ["p80"],
+      facts: [{ label: "Address", value: "172.26.0.6" }, { label: "Port", value: 80 }],
+      detail: [
+        { code: "docker exec kubernetes-course-web ss -tln", lang: "bash", where: "toolbox" },
+        { p: "If the IP address is the building, the **port** is the door number. One computer runs many programs, each listening on its own port, numbered from 1 to 65535. A web server usually listens on port 80, or 443 for encrypted connections." },
+        { p: "`ss -tln` shows **listening** TCP ports (TCP is explained in step 6) with numbers. `*:80` means \"port 80, on every address this computer has\". The other line is Docker's own name service, which lesson 7 explains." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} docker exec kubernetes-course-web ss -tln`,
+        "State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess",
+        "LISTEN 0      4096      127.0.0.11:38157      0.0.0.0:*",
+        "LISTEN 0      9                  [[*:80]]               *:*",
+      ] },
+    },
+    {
+      title: "Knock",
+      caption: "curl the server by name on port 80 and the page comes back. Try port 8080 and the door is closed: nobody listens there.",
+      show: ["toolbox", "web", "p80", "p8080"], highlight: ["p80", "p8080"],
+      flow: { from: "toolbox", to: "p80", label: "GET :80", tone: "request" },
+      facts: [{ label: "Address", value: "172.26.0.6" }, { label: "Port", value: "80 and 8080" }],
+      detail: [
+        { code: "curl http://kubernetes-course-web\ncurl http://kubernetes-course-web:8080", lang: "bash", where: "toolbox" },
+        { p: "When you leave the port out, curl uses 80 for `http://` and 443 for `https://`. To pick another port, add it after a colon. The same address with a different port reaches a different program, or nothing." },
+        { p: "Notice the same error as with localhost: the computer exists, the door does not. Telling apart \"no such computer\", \"door closed\" and \"door open but the program said no\" is half of all network troubleshooting (lesson 94)." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} curl http://kubernetes-course-web`,
+        "[[<h1>Hello from kubernetes-course-web</h1>]]",
+        `${T} curl http://kubernetes-course-web:8080`,
+        "curl: (7) Failed to connect to kubernetes-course-web port 8080 after 258 ms: [[Couldn't connect to server]]",
+      ] },
+    },
+    {
+      title: "Famous ports",
+      caption: "Some port numbers are so common that everyone knows them. The file /etc/services lists their traditional owners.",
+      show: ["toolbox"], highlight: ["toolbox"],
+      facts: [{ label: "Address", value: "any" }, { label: "Port", value: "22, 53, 80, 443" }],
+      detail: [
+        { code: "grep -wE '^(http|https|ssh|domain)' /etc/services", lang: "bash", where: "toolbox" },
+        { p: "`grep` prints only the lines that match a pattern; here, lines starting with one of four names; `domain-s` and `http-alt` match too, because grep treats the dash as the end of a word. Remember 22 for SSH (remote login), 53 for DNS (names, lesson 7), 80 for HTTP and 443 for HTTPS. Kubernetes adds its own: 6443 for the control plane, as you saw in lesson 0." },
+        { p: "**TCP** and **UDP** are two ways of sending data. TCP checks that everything arrived, in order, like a phone call. UDP just sends and hopes, like shouting across a room, which is fine for quick questions such as DNS lookups." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} grep -wE '^(http|https|ssh|domain)' /etc/services`,
+        "ssh\t\t[[22/tcp]]\t\t\t\t# SSH Remote Login Protocol",
+        "domain\t\t[[53/tcp]]\t\t\t\t# Domain Name Server",
+        "domain\t\t53/udp",
+        "http\t\t[[80/tcp]]\t\twww\t\t# WorldWideWeb HTTP",
+        "https\t\t[[443/tcp]]\t\t\t\t# http protocol over TLS/SSL",
+        "https\t\t443/udp\t\t\t\t# HTTP/3",
+        "domain-s\t853/tcp\t\t\t\t# DNS over TLS [RFC7858]",
+        "domain-s\t853/udp\t\t\t\t# DNS over DTLS [RFC8094]",
+        "http-alt\t8080/tcp\twebcache\t# WWW caching service",
+      ] },
+    },
+    {
+      title: "Clean up",
+      caption: "Remove the web server container. Its name starts with kubernetes-course, and you remove it by that exact name, nothing else.",
+      show: ["toolbox", "web"], highlight: ["web"],
+      flow: { from: "toolbox", to: "web", label: "docker rm -f", tone: "warning" },
+      facts: [{ label: "Address", value: "gone" }, { label: "Port", value: "gone" }],
+      detail: [
+        { code: "docker rm -f kubernetes-course-web\ndocker ps --filter name=kubernetes-course-web", lang: "bash", where: "toolbox" },
+        { p: "`docker rm -f` stops and removes one container, and prints its name to confirm. The second command lists running containers with that name: only the header line means nothing by that name is running." },
+        { try: "Start the server again, but make busybox listen on port 8080 instead (change `-p 80` to `-p 8080`). Predict which of the two curl commands now works, test it, then remove the container again." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} docker rm -f kubernetes-course-web`,
+        "kubernetes-course-web",
+        `${T} docker ps --filter name=kubernetes-course-web`,
+        "CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES",
+      ] },
+    },
+  ],
+  checklist: [
+    { id: "addr", text: "Find the toolbox's IP address with ip -brief addr and name the two network cards." },
+    { id: "localhost", text: "curl http://localhost in the toolbox and explain why it fails." },
+    { id: "start", text: "Start kubernetes-course-web on the kubernetes-course network." },
+    { id: "listen", text: "Show that it listens on port 80 with ss -tln." },
+    { id: "knock", text: "Get the page on port 80 and a refused connection on port 8080." },
+    { id: "famous", text: "Name the usual ports for SSH, DNS, HTTP, HTTPS and the Kubernetes control plane." },
+    { id: "clean", text: "Remove kubernetes-course-web and confirm docker ps no longer lists it." },
+  ],
+};

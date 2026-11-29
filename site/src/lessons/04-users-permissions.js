@@ -1,0 +1,122 @@
+const T = "toolbox:/work/notes#";
+
+export default {
+  id: "04-users-permissions", number: 4, title: "Users, permissions and sudo", track: "Foundations",
+  summary: "See that every file belongs to a user, read the rwx letters in ls -l, lock a file so another user cannot read it, and learn why root is powerful and dangerous.",
+  kind: "exercise",
+  learn: [
+    "Every process runs as a user, and every file has an owner",
+    "How to read -rw-r--r-- in three groups of three",
+    "How chmod changes who may read, write or run a file",
+    "What root and sudo are, and why to avoid root when you can",
+    "Why Kubernetes cares which user a container runs as",
+  ],
+  intro: [
+    { p: "A computer is shared by many programs and often many people. Linux keeps them apart with **users**: every running program acts as some user, every file belongs to some user, and rules decide who may do what with each file. Running programs as different users, and limiting what each user may touch, is how one program is stopped from reading another one's passwords." },
+    { p: "Kubernetes builds on exactly this. Lesson 55 makes containers run as ordinary users instead of root, and lesson 79 needs you to fix file permissions on a server. Here you learn the basics, safely, in the toolbox." },
+    { p: "Start the toolbox. The user `alice` you create in this lesson exists only until you leave the toolbox, so you can experiment freely." },
+  ],
+  diagram: { nodes: [
+    { id: "root", label: "root", kind: "browser", x: 0, y: 0 },
+    { id: "file", label: "secret.txt", kind: "db", x: 320, y: 0 },
+    { id: "alice", label: "alice", kind: "browser", x: 640, y: 0 },
+  ] },
+  steps: [
+    {
+      title: "Who am I?",
+      caption: "id shows which user you are, as a name and a number. In the toolbox you are root, user number 0, who can read and change any file.",
+      show: ["root"], highlight: ["root"],
+      facts: [{ label: "File mode", value: "none yet" }, { label: "alice can read", value: "n/a" }],
+      detail: [
+        { code: "mkdir -p /work/notes\ncd /work/notes\nid", lang: "bash", where: "toolbox" },
+        { p: "Each user has a number called the **UID** (user ID). The computer uses the numbers; names are for people. **root** always has UID 0 and gets past the file permissions in this lesson. A **group** is a named set of users who can share access to files; its number is the **GID**." },
+        { p: "Being root is like holding the master key to a building. Useful for maintenance, dangerous for daily life: one wrong command and nothing stops it. That is why the `#` in the prompt is worth noticing." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [`${T} id`, "uid=[[0(root)]] gid=0(root) groups=0(root)"] },
+    },
+    {
+      title: "A new user",
+      caption: "useradd creates a user. Root can then act as that user with su, to see the world through their eyes.",
+      show: ["root", "alice"], highlight: ["alice"],
+      flow: { from: "root", to: "alice", label: "useradd -m alice", tone: "request" },
+      facts: [{ label: "File mode", value: "none yet" }, { label: "alice can read", value: "n/a" }],
+      detail: [
+        { code: "useradd -m alice\nid alice", lang: "bash", where: "toolbox" },
+        { p: "`-m` also makes alice a home folder, `/home/alice`. She gets UID 1000, the first number given to ordinary users on most Linux systems, and her own group, also called alice." },
+        { p: "`su alice -c \"command\"` runs one command as alice. Root can do that without a password. Ordinary users would have to know alice's password." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [`${T} useradd -m alice`, `${T} id alice`, "uid=[[1000(alice)]] gid=1000(alice) groups=1000(alice)"] },
+    },
+    {
+      title: "Read the mode",
+      caption: "ls -l starts each line with ten characters: the type, then three groups of rwx for the owner, the group and everyone else.",
+      show: ["root", "file"], highlight: ["file"],
+      flow: { from: "root", to: "file", label: "ls -l", tone: "request" },
+      facts: [{ label: "File mode", value: "-rw-r--r--" }, { label: "alice can read", value: "not tried" }],
+      detail: [
+        { code: "echo \"my secret plan\" > secret.txt\nls -l secret.txt", lang: "bash", where: "toolbox" },
+        { p: "Read `-rw-r--r--` like this: `-` is a plain file (`d` would be a directory). Then `rw-` for the **owner** (read, write, no run), `r--` for the **group** (read only), `r--` for **others**, meaning everyone else (read only). The two `root` words that follow are the owner and the group." },
+        { p: "`r` (read) means you may look inside. `w` (write) means you may change it. `x` (execute) means you may run it as a program. On a folder, `x` means you may go into it." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [`${T} ls -l secret.txt`, "[[-rw-r--r--]] 1 root root 15 Nov 29 14:30 secret.txt"] },
+    },
+    {
+      title: "Lock it",
+      caption: "chmod 600 leaves read and write for the owner and removes everything from everyone else. Now alice is refused.",
+      show: ["root", "file", "alice"], highlight: ["file"],
+      flow: { from: "alice", to: "file", label: "cat secret.txt", tone: "failure" },
+      facts: [{ label: "File mode", value: "-rw-------" }, { label: "alice can read", value: "no" }],
+      detail: [
+        { code: "chmod 600 secret.txt\nls -l secret.txt\nsu alice -c \"cat /work/notes/secret.txt\"", lang: "bash", where: "toolbox" },
+        { p: "`chmod` (change mode) takes three digits, one each for owner, group and others. Each digit adds up: read is 4, write is 2, run is 1. So 6 is read plus write, 4 is read only, 0 is nothing, and 7 is everything. `600` means owner read and write, nobody else anything." },
+        { p: "Common ones to remember: `644` for normal files (everyone may read, only the owner writes), `600` for secrets like keys, `755` for programs and folders." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} chmod 600 secret.txt`,
+        `${T} ls -l secret.txt`,
+        "[[-rw-------]] 1 root root 15 Nov 29 14:30 secret.txt",
+        `${T} su alice -c "cat /work/notes/secret.txt"`,
+        "cat: /work/notes/secret.txt: [[Permission denied]]",
+      ] },
+    },
+    {
+      title: "Read only",
+      caption: "chmod 644 lets everyone read again. alice can now see the file, but she still cannot change it, because only the owner has w.",
+      show: ["root", "file", "alice"], highlight: ["alice"],
+      flow: { from: "alice", to: "file", label: "echo >> secret.txt", tone: "failure" },
+      facts: [{ label: "File mode", value: "-rw-r--r--" }, { label: "alice can read", value: "yes" }],
+      detail: [
+        { code: "chmod 644 secret.txt\nsu alice -c \"cat /work/notes/secret.txt\"\nsu alice -c \"echo hacked >> /work/notes/secret.txt\"", lang: "bash", where: "toolbox" },
+        { p: "Reading worked, writing failed. The error comes from `sh` (another shell) because alice's command ran in its own shell, which tried to open the file for writing and was refused." },
+        { p: "Folders have permissions too. `ls -ld /work/notes` shows `drwxr-xr-x`: alice may enter it and list it (`r-x`) but not create or delete files in it (no `w`)." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} su alice -c "cat /work/notes/secret.txt"`,
+        "[[my secret plan]]",
+        `${T} su alice -c "echo hacked >> /work/notes/secret.txt"`,
+        "sh: 1: cannot create /work/notes/secret.txt: [[Permission denied]]",
+      ] },
+    },
+    {
+      title: "root and sudo",
+      caption: "On a normal computer you log in as an ordinary user and borrow root's power for one command at a time with sudo. That keeps the master key in the drawer.",
+      show: ["root", "alice"], highlight: ["root"],
+      facts: [{ label: "File mode", value: "-rw-r--r--" }, { label: "alice can read", value: "yes" }],
+      detail: [
+        { p: "`sudo` means \"do this one command as root\". You type `sudo apt install something`, enter your own password, and only that command runs with full power. Only users that the administrator allows may use sudo." },
+        { p: "Inside the toolbox you are already root, because it is a throwaway container on your own computer. On real servers, logging in as root directly is usually turned off." },
+        { p: "The same idea comes back in Kubernetes: by default many containers run as root, and lesson 55 shows how to make them run as an ordinary user, so that a broken program cannot do as much damage." },
+        { try: "Make a file only alice can read: create it as root, then `chown alice secret.txt` (change owner) and `chmod 600 secret.txt`. Check that `su alice -c \"cat /work/notes/secret.txt\"` works. Root can still read it too, because root gets past file permissions: alice is the only ordinary user who can." },
+      ],
+    },
+  ],
+  checklist: [
+    { id: "id", text: "Run id and explain what uid=0 means." },
+    { id: "useradd", text: "Create alice with useradd -m and look at her UID with id alice." },
+    { id: "mode", text: "Read -rw-r--r-- out loud as owner, group and others." },
+    { id: "lock", text: "chmod 600 a file and see alice get Permission denied." },
+    { id: "read-only", text: "chmod 644 and show that alice can read but not write." },
+    { id: "numbers", text: "Explain why 6 means read and write, and what 755 allows." },
+    { id: "chown", text: "Give a file to alice with chown and make her the only ordinary user who can read it." },
+  ],
+};

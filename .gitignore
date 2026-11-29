@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.superpowers/
+
+.state/*
+!.state/.gitkeep
+HANDOFF.md
+docs/sources/*.pdf

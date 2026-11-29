@@ -1,0 +1,1 @@
+{ "startup": "FLAG{give_slow_apps_a_startup_probe}", "ready": "FLAG{not_ready_means_no_traffic}" }

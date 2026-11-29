@@ -1,0 +1,1 @@
+{ "rollback": "FLAG{undo_is_a_new_revision}", "safe": "FLAG{surge_first_never_lose_capacity}" }

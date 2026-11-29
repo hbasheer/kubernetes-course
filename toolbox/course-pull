@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Pulls a public image only if it is missing, and records it in /state/pulled-images so
+# scripts/cleanup.sh can later remove exactly the images the course pulled. An image that was
+# already on the computer belongs to someone else and is never recorded.
+set -euo pipefail
+
+image="${1:?Usage: course-pull IMAGE (for example course-pull busybox:1.37)}"
+record=/state/pulled-images
+
+if docker image inspect "$image" >/dev/null 2>&1; then
+  if grep -qx "$image" "$record" 2>/dev/null; then
+    echo "$image is already here: the course pulled it earlier."
+  else
+    echo "$image is already here, but the course did not pull it, so cleanup will leave it alone."
+  fi
+  exit 0
+fi
+
+docker pull "$image"
+echo "$image" >> "$record"
+echo "Pulled $image and added it to the course's list in .state/pulled-images."

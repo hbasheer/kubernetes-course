@@ -1,0 +1,68 @@
+y	x	type	slug	label
+50	42	subtopic	overview-of-kubernetes	Overview of Kubernetes
+103	42	subtopic	why-use-kubernetes	Why use Kubernetes?
+119	-315	topic	introduction	Introduction
+156	42	subtopic	key-concepts-and-terminologies	Key Concepts and Terminologies
+172	-315	topic	containers	Containers
+174	-745	subtopic	deploying-your-first-application	Deploying your First Application
+209	42	subtopic	kubernetes-alternatives	Kubernetes Alternatives
+225	-315	topic	setting-up-kubernetes	Setting up Kubernetes
+227	-745	subtopic	choosing-a-managed-provider	Choosing a Managed Provider
+280	-745	subtopic	installing-a-local-cluster	Installing a Local Cluster
+333	41	subtopic	pods	Pods
+333	192	subtopic	replicasets	ReplicaSets
+385	-315	topic	running-applications	Running Applications
+386	41	subtopic	deployments	Deployments
+386	192	subtopic	statefulsets	StatefulSets
+392	-745	subtopic	injecting-pod-config-with-configmaps	Injecting Pod Config with ConfigMaps
+440	41	subtopic	jobs	Jobs
+445	-745	subtopic	using-secrets-for-sensitive-data	Using Secrets for Sensitive Data
+536	-710	topic	configuration-management	Configuration Management
+536	-315	topic	services-and-networking	Services and Networking
+536	41	subtopic	gateway-api	Gateway API
+620	-377	subtopic	external-access-to-services	External Access to Services
+620	41	subtopic	role-based-access-control-rbac	Role Based Access Control (RBAC)
+673	-377	subtopic	load-balancing	Load Balancing
+673	41	subtopic	network-security	Network Security
+726	-377	subtopic	networking--pod-to-pod-communication	Networking & Pod-to-Pod Communication
+726	41	subtopic	container-and-pod-security	Container and Pod Security
+826	-710	topic	resource-management	Resource Management
+826	82	topic	security	Security
+924	-745	subtopic	setting-resource-requests-and-limits	Setting Resource Requests and Limits
+924	-299	subtopic	logs	Logs
+924	-205	subtopic	metrics	Metrics
+924	-111	subtopic	traces	Traces
+977	-745	subtopic	assigning-quotas-to-namespaces	Assigning Quotas to Namespaces
+977	-299	subtopic	resource-health	Resource Health
+977	82	topic	monitoring-and-logging	Monitoring and Logging
+1030	-299	subtopic	observability-engines	Observability Engines
+1031	-745	subtopic	monitoring--optimizing-resource-usage	Monitoring & Optimizing Resource Usage
+1132	-627	topic	storage-and-volumes	Storage and Volumes
+1132	-225	topic	scheduling	Scheduling
+1132	82	topic	autoscaling	Autoscaling
+1218	-745	subtopic	csi-drivers	CSI Drivers
+1223	52	subtopic	horizontal-pod-autoscaler-hpa	Horizontal Pod Autoscaler (HPA)
+1224	-284	subtopic	basics	Basics
+1271	-745	subtopic	stateful-applications	Stateful Applications
+1276	52	subtopic	vertical-pod-autoscaler-vpa	Vertical Pod Autoscaler (VPA)
+1277	-284	subtopic	taints-and-tolerations	Taints and Tolerations
+1329	52	subtopic	cluster-autoscaling	Cluster Autoscaling
+1330	-284	subtopic	topology-spread-constraints	Topology Spread Constraints
+1383	-627	topic	deployment-patterns	Deployment Patterns
+1383	-284	subtopic	pod-priorities	Pod Priorities
+1383	-128	subtopic	evictions	Evictions
+1470	-16	subtopic	should-you-manage-your-own-cluster	Should you manage your own Cluster?
+1471	-364	subtopic	creating-custom-controllers	Creating Custom Controllers
+1473	-745	subtopic	ci--cd-integration	CI / CD Integration
+1523	-16	subtopic	installing-the-control-plane	Installing the Control Plane
+1524	-364	subtopic	custom-schedulers-and-extenders	Custom Schedulers and Extenders
+1526	-745	subtopic	gitops	GitOps
+1576	-16	subtopic	adding-and-managing-worker-nodes	Adding and Managing Worker Nodes
+1577	-364	subtopic	custom-resource-definitions-crds	Custom Resource Definitions (CRDs)
+1579	-745	subtopic	helm-charts	Helm Charts
+1629	-17	subtopic	multi-cluster-management	Multi-Cluster Management
+1631	-364	subtopic	kubernetes-extensions-and-apis	Kubernetes Extensions and APIs
+1632	-745	subtopic	canary-deployments	Canary Deployments
+1685	-745	subtopic	blue-green-deployments	Blue-Green Deployments
+1738	-745	subtopic	rolling-updates--rollbacks	Rolling Updates / Rollbacks
+1785	-289	topic	advanced-topics	Advanced Topics

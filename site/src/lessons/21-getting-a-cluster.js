@@ -1,0 +1,137 @@
+const T = "toolbox:/work#";
+
+export default {
+  id: "21-getting-a-cluster", number: 21, title: "Ways to get a cluster: local, managed and self-built", track: "Introduction and setting up",
+  summary: "Compare the three ways to get a Kubernetes cluster: a local practice cluster such as kind, k3d or minikube, a managed cluster from a cloud provider, or one you build yourself with kubeadm. Then read the file that built yours.",
+  kind: "exercise",
+  learn: [
+    "The three ways to get a cluster, and who looks after what in each",
+    "kind, k3d and minikube compared, and why this course uses kind",
+    "How the course cluster is described in one small file",
+    "Client and server versions, and the version skew rule",
+    "How to choose a managed provider: EKS, GKE or AKS",
+  ],
+  intro: [
+    { p: "Before you can run anything on Kubernetes you need a cluster. There are three ways to get one, and they differ in cost, effort and how much of the work someone else does for you. You built one in lesson 0 without thinking much about it; now you look at what you built and at the other choices." },
+    { p: "Start the toolbox, with the cluster running. The managed providers are explained here but not used: they need a cloud account and cost money." },
+  ],
+  diagram: { nodes: [
+    { id: "laptop", label: "local: kind", kind: "browser", x: 0, y: 0 },
+    { id: "cloud", label: "managed: EKS, GKE, AKS", kind: "db", x: 320, y: 0 },
+    { id: "own", label: "self-built: kubeadm", kind: "server", x: 640, y: 0 },
+    { id: "cluster", label: "a Kubernetes cluster", kind: "control", x: 320, y: 320 },
+  ] },
+  steps: [
+    {
+      title: "Three paths",
+      caption: "Local clusters run on your own computer for learning and testing. Managed clusters run in a cloud, with the provider looking after the control plane. Self-built clusters run on machines you look after completely.",
+      show: ["laptop", "cloud", "own", "cluster"], highlight: ["cluster"],
+      facts: [{ label: "Path", value: "all three" }, { label: "Control plane run by", value: "depends" }],
+      detail: [
+        { p: "All three give you the same Kubernetes: the same kubectl, the same YAML, the same objects. What differs is who installs it, who keeps the control plane healthy, who upgrades it, and who pays for the machines." },
+        { p: "A rough rule: local for learning and testing on your own, managed for most real services, self-built when you must run on your own hardware or want full control. The CKA tests self-built skills, which is why lessons 79 to 85 build one by hand." },
+      ],
+    },
+    {
+      title: "Local tools",
+      caption: "Several tools give you a whole cluster on one computer: kind runs nodes as containers, k3d runs the lightweight k3s inside containers, and minikube can use containers or virtual machines.",
+      show: ["laptop", "cluster"], highlight: ["laptop"],
+      flow: { from: "laptop", to: "cluster", label: "kind create cluster", tone: "request" },
+      facts: [{ label: "Path", value: "local" }, { label: "Control plane run by", value: "you, on your computer" }],
+      detail: [
+        { p: "**kind** (Kubernetes in Docker) runs each node as a container, built with the same tool, kubeadm, and the same parts that real clusters use. That is why this course uses it: what you see inside matches what the CKA expects. **k3d** runs **k3s**, a slimmed-down Kubernetes that swaps some parts for lighter ones and adds its own extras. **minikube** has run local clusters the longest and can run its nodes in containers or in virtual machines (simulated computers, lesson 12)." },
+        { p: "Docker Desktop and Rancher Desktop can also switch on a one-node cluster. Any of them is fine for learning; just know that small differences exist, especially in networking and storage." },
+      ],
+    },
+    {
+      title: "Your file",
+      caption: "Your whole course cluster is described in one short file, cluster/kind.yaml: its name and three nodes, one control plane and two workers, all from the same pinned image.",
+      show: ["laptop", "cluster"], highlight: ["laptop"],
+      facts: [{ label: "Path", value: "local" }, { label: "Control plane run by", value: "you, on your computer" }],
+      detail: [
+        { code: "cat /course/cluster/kind.yaml", lang: "bash", where: "toolbox" },
+        { p: "It even looks like a Kubernetes object: `kind`, `apiVersion`, `name`. The node image is pinned by its digest (lesson 13), so the cluster is built from exactly the same bytes every time." },
+        { p: "Each node is two lines: a `role` and an `image`. A file with more worker entries would build more workers, but only when a cluster is created; changing it means deleting the cluster first. Lesson 82 uses a second file like this for a separate cluster with three control-plane nodes." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} cat /course/cluster/kind.yaml`,
+        "kind: Cluster",
+        "apiVersion: kind.x-k8s.io/v1alpha4",
+        "[[name: kubernetes-course]]",
+        "nodes:",
+        "  - [[role: control-plane]]",
+        "    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+        "  - [[role: worker]]",
+        "    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+        "  - [[role: worker]]",
+        "    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+      ] },
+    },
+    {
+      title: "Ask kind",
+      caption: "kind itself can list the clusters it made and their nodes. Each node name is also a container name on your computer.",
+      show: ["laptop", "cluster"], highlight: ["cluster"],
+      flow: { from: "laptop", to: "cluster", label: "kind get nodes", tone: "request" },
+      facts: [{ label: "Path", value: "local" }, { label: "Control plane run by", value: "you, on your computer" }],
+      detail: [
+        { code: "kind get clusters\nkind get nodes --name kubernetes-course", lang: "bash", where: "toolbox" },
+        { p: "kind can run several clusters side by side, each with its own name. This course makes extra clusters only in a few later lessons (79 to 86), and gives every cluster a name starting with `kubernetes-course` so the cleanup script can find it." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} kind get clusters`,
+        "[[kubernetes-course]]",
+        `${T} kind get nodes --name kubernetes-course`,
+        "kubernetes-course-worker",
+        "kubernetes-course-worker2",
+        "kubernetes-course-control-plane",
+      ] },
+    },
+    {
+      title: "Versions",
+      caption: "kubectl version prints two versions: kubectl's own (the client) and the cluster's (the server). They should be within one minor version of each other.",
+      show: ["laptop", "cluster"], highlight: ["cluster"],
+      facts: [{ label: "Path", value: "local" }, { label: "Control plane run by", value: "you, on your computer" }],
+      detail: [
+        { code: "kubectl version", lang: "bash", where: "toolbox" },
+        { p: "Kubernetes versions look like `1.37.3`: major 1, **minor** 37, **patch** 3. Patch releases fix bugs; minor releases add features about three times a year. The rule, called **version skew**, is that kubectl works with a cluster one minor version older, the same, or one newer. Here 1.37.3 and 1.37.0 match." },
+        { p: "Kustomize is a tool built into kubectl that you will use in lesson 46." },
+      ],
+      result: { view: "terminal", where: "toolbox", prompt: T, lines: [
+        `${T} kubectl version`,
+        "Client Version: [[v1.37.3]]",
+        "Kustomize Version: v5.8.1",
+        "Server Version: [[v1.37.0]]",
+      ] },
+    },
+    {
+      title: "Managed",
+      caption: "In a managed cluster the cloud provider runs and upgrades the control plane for you. Amazon has EKS, Google has GKE, Microsoft has AKS. You still manage what runs on it.",
+      show: ["cloud", "cluster"], highlight: ["cloud"],
+      flow: { from: "cloud", to: "cluster", label: "provider runs it", tone: "response" },
+      facts: [{ label: "Path", value: "managed" }, { label: "Control plane run by", value: "the provider" }],
+      detail: [
+        { p: "You never see the control-plane machines; you get an address for the API server and a kubeconfig file. Worker nodes are virtual machines in your cloud account, which you choose, pay for, and often let the provider add or remove automatically (lesson 72)." },
+        { p: "Choosing between them is mostly about where the rest of your systems already live. Also compare: how much the control plane costs per hour, how fast they offer new Kubernetes versions, how nodes are upgraded, which regions you need, and how they connect to that cloud's logins, storage and load balancers." },
+      ],
+    },
+    {
+      title: "Self-built",
+      caption: "You can also build a cluster yourself on any Linux machines with kubeadm: you install the parts, join the nodes, and handle every upgrade and backup. Most work, most control.",
+      show: ["own", "cluster"], highlight: ["own"],
+      flow: { from: "own", to: "cluster", label: "kubeadm init, join", tone: "request" },
+      facts: [{ label: "Path", value: "self-built" }, { label: "Control plane run by", value: "you" }],
+      detail: [
+        { p: "**kubeadm** is the official tool for building a cluster by hand. kind uses it behind the scenes, which is why your nodes have `/etc/kubernetes/manifests` (lesson 20). Lesson 77 discusses when building your own is worth it, and lessons 79 to 85 do it, because it is a large part of the CKA." },
+        { try: "Look at how kind built your control plane: `docker exec kubernetes-course-control-plane ls /kind` shows the kubeadm settings file `kubeadm.conf`, and `docker exec kubernetes-course-control-plane cat /kind/version` prints the Kubernetes version the node image carries." },
+      ],
+    },
+  ],
+  checklist: [
+    { id: "paths", text: "Name the three ways to get a cluster and who runs the control plane in each." },
+    { id: "local", text: "Explain the difference between kind, k3d and minikube in one sentence each." },
+    { id: "file", text: "Read cluster/kind.yaml and say how many nodes it creates and why the image has a digest." },
+    { id: "kind", text: "List the clusters and nodes with kind get." },
+    { id: "version", text: "Read the client and server versions and explain the skew rule." },
+    { id: "managed", text: "Name the managed services of three cloud providers and two things to compare between them." },
+  ],
+};

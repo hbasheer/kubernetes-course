@@ -1,0 +1,29 @@
+name: kubernetes-course
+
+services:
+  toolbox:
+    profiles: [toolbox]
+    image: kubernetes-course-toolbox
+    build:
+      context: toolbox
+    stdin_open: true
+    tty: true
+    working_dir: /work
+    environment:
+      KUBECONFIG: /work/.kube/config
+      KIND_EXPERIMENTAL_DOCKER_NETWORK: kubernetes-course
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - work:/work
+      - ./:/course:ro
+      - ./.state:/state
+    networks:
+      - cluster
+
+networks:
+  cluster:
+    name: kubernetes-course
+
+volumes:
+  work:
+    name: kubernetes-course-work
