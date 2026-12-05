@@ -1,6 +1,7 @@
 import { h, s } from "./dom.js";
 import { isLessonComplete, progressUnit } from "./progress.js";
 import { currentLang, initLang, prose, proseAttrs, setLang, t } from "./i18n.js";
+import { mountResize } from "./resize.js";
 
 const THEME_KEY = "k8sc-theme";
 const THEMES = ["dark", "light"];
@@ -122,6 +123,7 @@ export function createShell(root, { storage, onLangChange }) {
   const panel = h("aside", { class: "panel" });
   const shell = h("div", { class: "shell" }, topbar, nav, scrim, stage, panel);
   root.replaceChildren(shell);
+  const resizeHandle = mountResize(shell, { storage });
 
   const applyLang = () => {
     brandName.textContent = t("brand");
@@ -133,6 +135,8 @@ export function createShell(root, { storage, onLangChange }) {
     githubLink.title = t("githubProfile");
     menuButton.setAttribute("aria-label", t("courseMenu"));
     nav.setAttribute("aria-label", t("courseNav"));
+    resizeHandle.setAttribute("aria-label", t("resizeSidebar"));
+    resizeHandle.title = t("resizeSidebarHint");
     scrim.setAttribute("aria-label", t("closeMenu"));
     panel.setAttribute("aria-label", t("stepPanel"));
     applyTheme();
