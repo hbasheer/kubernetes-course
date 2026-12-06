@@ -5,6 +5,8 @@ background. It covers every topic on [roadmap.sh/kubernetes](https://roadmap.sh/
 every CKA competency, and marks the lessons that cover the CKAD. The lesson map is in
 [docs/curriculum.md](docs/curriculum.md).
 
+Live site: https://kubernetes-course.vercel.app
+
 Each lesson is an animated isometric diagram you step through (the Vite site under `site/`), with
 hands-on work in a course toolbox against a local practice cluster.
 
